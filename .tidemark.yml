@@ -1,0 +1,16 @@
+# How Tidemark runs Conning in its sandbox (CI's tidemark job): install the built wheel, run the
+# unit tests against it, then use it the way a new user and their agent would.
+version: 1
+app:
+  install: python3 -m pip --python .venv/bin/python install "pytest>=8"
+env:
+  USER: tester # the sandbox's user has no passwd entry, and `conn targets import` asks for a name
+exercise:
+  # The wheel ships no tests: these are planted read-only under /opt/tidemark/files.
+  files: [pyproject.toml, tests, README.md, Dockerfile, docker]
+  tests: >-
+    .venv/bin/python -m pytest -q -rfE -p no:cacheprovider --assert=plain
+    -c /opt/tidemark/files/pyproject.toml --rootdir /opt/tidemark/files
+    --basetemp /tmp/conning-pytest /opt/tidemark/files/tests;
+    status=$?; rm -rf /tmp/conning-pytest; exit $status
+  scenarios: .tidemark/scenarios/

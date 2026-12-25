@@ -20,7 +20,8 @@ needs_pwsh = pytest.mark.skipif(not shutil.which("pwsh"), reason="needs PowerShe
 
 @pytest.fixture(autouse=True)
 def _state(tmp_path, monkeypatch):
-    """Job output and approvals never land in the real state dir."""
+    """Targets, job output and approvals never land in the real config and state dirs."""
+    monkeypatch.setenv("CONNING_HOME", str(tmp_path / "conning-home"))
     monkeypatch.setenv("CONNING_STATE", str(tmp_path / "conning-state"))
     monkeypatch.setenv("CONNING_NOTIFY", "0")  # no desktop pop-ups from test runs
     monkeypatch.setenv("CONNING_IN_CONTAINER", "0")  # the same answers whether or not CI runs in a container

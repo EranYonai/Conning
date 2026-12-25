@@ -70,3 +70,57 @@ jobs:
           mkdir host-conning
           docker run --rm -v "$PWD/host-conning:/conning" conning:ci doctor
           test "$(stat -c %u host-conning/state)" = "$(id -u)"
+
+  # Tidemark (https://tidemark.manta.run) installs the wheel we would ship in a sandbox, runs our tests
+  # and .tidemark/scenarios against it, and fails on suspicious behavior from us or a dependency.
+  # The wheel is built in its own job, so build code never runs next to the key below.
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build --wheel -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel
+          path: dist/*.whl
+          retention-days: 1
+
+  tidemark:
+    needs: wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write # the result, as one comment on the pull request
+    steps:
+      - name: Is the key here? (a fork's pull request gets no secrets)
+        id: key
+        env:
+          KEY: ${{ secrets.TIDEMARK_DEPLOY_KEY }}
+        run: |
+          [ -n "$KEY" ] && echo "set=true" >> "$GITHUB_OUTPUT" || echo "::warning::Not scanned by Tidemark: no TIDEMARK_DEPLOY_KEY."
+      - uses: actions/checkout@v4 # .tidemark.yml, and the tests it plants
+        if: steps.key.outputs.set
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4 # Tidemark's repository is private: a read-only deploy key fetches it
+        if: steps.key.outputs.set
+        with:
+          repository: EranYonai/tidemark
+          ref: b80ff1058ac05192b8feba54628dcbb93ea87772
+          ssh-key: ${{ secrets.TIDEMARK_DEPLOY_KEY }}
+          persist-credentials: false
+          path: tidemark-src
+      - uses: actions/download-artifact@v4
+        if: steps.key.outputs.set
+        with:
+          name: wheel
+          path: dist
+      - id: wheel
+        if: steps.key.outputs.set
+        run: echo "path=$(ls dist/*.whl)" >> "$GITHUB_OUTPUT"
+      - uses: ./tidemark-src
+        if: steps.key.outputs.set
+        with:
+          target: ${{ steps.wheel.outputs.path }}

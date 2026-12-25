@@ -93,6 +93,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write # the result, as one comment on the pull request
+      id-token: write # GitHub tells Tidemark's site that this run is conning's own
     steps:
       - name: Is the key here? (a fork's pull request gets no secrets)
         id: key
@@ -108,7 +109,7 @@ jobs:
         if: steps.key.outputs.set
         with:
           repository: EranYonai/tidemark
-          ref: ac9281c164539c1ad4acd0fa278cd25a437dddbe
+          ref: fafc04757cbdd76dd80e8720c57dd8e1a0e74d33
           ssh-key: ${{ secrets.TIDEMARK_DEPLOY_KEY }}
           persist-credentials: false
           path: tidemark-src
@@ -124,5 +125,4 @@ jobs:
         if: steps.key.outputs.set
         with:
           target: ${{ steps.wheel.outputs.path }}
-          # Puts main's result on conning's page at tidemark.manta.run. Pull requests send none there.
-          tidemark-token: ${{ github.event_name == 'push' && secrets.TIDEMARK_TOKEN || '' }}
+          public-page: "true" # main's result goes on conning's page at tidemark.manta.run; pull requests send none

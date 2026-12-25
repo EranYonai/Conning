@@ -108,7 +108,7 @@ jobs:
         if: steps.key.outputs.set
         with:
           repository: EranYonai/tidemark
-          ref: b80ff1058ac05192b8feba54628dcbb93ea87772
+          ref: ac9281c164539c1ad4acd0fa278cd25a437dddbe
           ssh-key: ${{ secrets.TIDEMARK_DEPLOY_KEY }}
           persist-credentials: false
           path: tidemark-src
@@ -124,3 +124,5 @@ jobs:
         if: steps.key.outputs.set
         with:
           target: ${{ steps.wheel.outputs.path }}
+          # Puts main's result on conning's page at tidemark.manta.run. Pull requests send none there.
+          tidemark-token: ${{ github.event_name == 'push' && secrets.TIDEMARK_TOKEN || '' }}

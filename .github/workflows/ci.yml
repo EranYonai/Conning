@@ -108,7 +108,7 @@ jobs:
         if: steps.key.outputs.set
         with:
           repository: EranYonai/tidemark
-          ref: 1b0352eed41656ea3e2deecc6ea0d2e0be94a209
+          ref: 1805c7a960c6b3f74d354788e5dd32ccf08b8124
           ssh-key: ${{ secrets.TIDEMARK_DEPLOY_KEY }}
           persist-credentials: false
           path: tidemark-src
